@@ -1,0 +1,90 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Discretisation schemes for buoyantPimpleFoam room heating
+//
+// Philosophy:
+//   - Euler for time (1st-order, robust transient start)
+//   - Gauss linearUpwind / limitedLinear for convection (bounded, stable)
+//   - Gauss linear for diffusion (2nd-order accuracy)
+//   - Swap ddtSchemes to CrankNicolson 0.9 for 2nd-order time if needed.
+// =========================================================================
+
+ddtSchemes
+{
+    default         Euler;   // 1st-order implicit Euler for robustness
+    // Uncomment for 2nd-order time accuracy once flow is established:
+    // default      CrankNicolson 0.9;
+}
+
+gradSchemes
+{
+    default         Gauss linear;
+    // Limited gradient for turbulence fields to prevent unbounded values:
+    grad(k)         cellLimited Gauss linear 1;
+    grad(omega)     cellLimited Gauss linear 1;
+}
+
+divSchemes
+{
+    default         none;
+
+    // Momentum: linearUpwind (bounded, 2nd-order upwind)
+    div(phi,U)      Gauss linearUpwindV grad(U);
+
+    // Energy / enthalpy: limitedLinear for boundedness
+    div(phi,K)      Gauss limitedLinear 1;
+    div(phi,h)      Gauss limitedLinear 1;
+    div(phi,Ekp)    Gauss limitedLinear 1;
+
+    // Turbulence scalars: upwind for k and omega (monotone)
+    div(phi,k)      Gauss limitedLinear 1;
+    div(phi,omega)  Gauss limitedLinear 1;
+
+    // Viscous stress divergence
+    div(((rho*nuEff)*dev2(T(grad(U))))) Gauss linear;
+
+    // Pressure work term in energy equation (buoyantPimpleFoam specific)
+    div(phid,p)     Gauss limitedLinear 1;
+}
+
+laplacianSchemes
+{
+    default         Gauss linear corrected;
+    // Use 'limited' for highly skewed meshes:
+    // default      Gauss linear limited corrected 0.5;
+}
+
+interpolationSchemes
+{
+    default         linear;
+}
+
+snGradSchemes
+{
+    default         corrected;
+}
+
+fluxRequired
+{
+    default         no;
+    p_rgh           yes;    // Pressure flux needed for PIMPLE loop
+    p               yes;
+}
+
+// ************************************************************************* //

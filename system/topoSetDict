@@ -1,0 +1,88 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      topoSetDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// topoSetDict – carve 4 radiator faceSets from wall boundary faces.
+//
+// Each radiator:
+//   Width  = 1.5 m  (centred on its wall)
+//   Height = 1.0 m  (Z = 0.20 to 1.20 m)
+//   Area   = 1.5 m^2
+//
+// Wall centres in the perpendicular direction = 5.0 m.
+// =========================================================================
+
+actions
+(
+    // ------------------------------------------------------------------
+    // SOUTH wall (Y=0): radiator centred at X=5, Z=0.2-1.2
+    // Face centre box: X [4.25, 5.75], Y [-0.01, 0.01], Z [0.2, 1.2]
+    // ------------------------------------------------------------------
+    {
+        name    radSouth_faceSet;
+        type    faceSet;
+        action  new;
+        source  boxToFace;
+        sourceInfo
+        {
+            box  (4.25 -0.01 0.20)  (5.75 0.01 1.20);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // NORTH wall (Y=10): radiator centred at X=5, Z=0.2-1.2
+    // ------------------------------------------------------------------
+    {
+        name    radNorth_faceSet;
+        type    faceSet;
+        action  new;
+        source  boxToFace;
+        sourceInfo
+        {
+            box  (4.25 9.99 0.20)  (5.75 10.01 1.20);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // WEST wall (X=0): radiator centred at Y=5, Z=0.2-1.2
+    // ------------------------------------------------------------------
+    {
+        name    radWest_faceSet;
+        type    faceSet;
+        action  new;
+        source  boxToFace;
+        sourceInfo
+        {
+            box  (-0.01 4.25 0.20)  (0.01 5.75 1.20);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // EAST wall (X=10): radiator centred at Y=5, Z=0.2-1.2
+    // ------------------------------------------------------------------
+    {
+        name    radEast_faceSet;
+        type    faceSet;
+        action  new;
+        source  boxToFace;
+        sourceInfo
+        {
+            box  (9.99 4.25 0.20)  (10.01 5.75 1.20);
+        }
+    }
+);
+
+// ************************************************************************* //

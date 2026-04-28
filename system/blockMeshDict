@@ -1,0 +1,178 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// PARAMETERIZED blockMeshDict
+// Room: 10m (X) x 10m (Y) x 4m (Z)
+// 4 radiators: 1.5 m^2 each (1.5m wide x 1.0m tall),
+//   centered on the lower portion of each wall (Z = 0.2 to 1.2m).
+//   Wall positions: xMin, xMax, yMin, yMax.
+//
+// Mesh resolution chosen to balance accuracy and runtime for a
+// transient buoyancy-driven simulation.  Refine near radiator patches
+// by splitting blocks if finer resolution is required.
+// =========================================================================
+
+// --------------------------------------------------------------------------
+// Key geometric parameters
+// --------------------------------------------------------------------------
+Lx   10.0;   // Room length in X [m]
+Ly   10.0;   // Room length in Y [m]
+Lz    4.0;   // Room height   in Z [m]
+
+// Radiator half-width from centreline of each wall face
+radW  0.75;  // half of 1.5 m → total width = 1.5 m
+
+// Radiator vertical extent (lower portion of wall)
+radZlo  0.20;   // bottom of radiator above floor [m]
+radZhi  1.20;   // top    of radiator above floor [m]
+
+// Wall-normal depth used to embed radiators as thin face patches.
+// blockMesh cannot create true surface patches inside a domain without
+// topoSet/createPatch; we therefore define the 4 wall-plane patches
+// as named face sections of existing blocks, then use topoSet +
+// createPatch (see system/topoSetDict & system/createPatchDict) to
+// extract the radiator sub-patches.
+
+// --------------------------------------------------------------------------
+// Mesh cell counts  (coarse; refine for production runs)
+// --------------------------------------------------------------------------
+nx  40;   // cells in X (0.25 m each at baseline)
+ny  40;   // cells in Y
+nz  20;   // cells in Z (0.20 m each at baseline)
+
+scale   1;  // all coordinates in metres
+
+vertices
+(
+    // Block 0 corners – full room bounding box
+    ( 0    0    0  )   // 0
+    ( $Lx  0    0  )   // 1
+    ( $Lx  $Ly  0  )   // 2
+    ( 0    $Ly  0  )   // 3
+    ( 0    0    $Lz)   // 4
+    ( $Lx  0    $Lz)   // 5
+    ( $Lx  $Ly  $Lz)   // 6
+    ( 0    $Ly  $Lz)   // 7
+);
+
+blocks
+(
+    // Single hex block – simple structured mesh for the room interior.
+    // 4 radiator patches are extracted from wall faces via topoSet
+    // (see topoSetDict / createPatchDict).
+    hex (0 1 2 3 4 5 6 7)
+        ($nx $ny $nz)
+        simpleGrading (1 1 1)
+);
+
+edges ();
+
+boundary
+(
+    // ------------------------------------------------------------------
+    // Floor  (Z = 0 plane)
+    // ------------------------------------------------------------------
+    floor
+    {
+        type wall;
+        faces
+        (
+            (0 3 2 1)
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Ceiling / Roof  (Z = Lz plane)
+    // ------------------------------------------------------------------
+    roof
+    {
+        type wall;
+        faces
+        (
+            (4 5 6 7)
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Wall at Y = 0  (south wall – radiator: radSouth)
+    // ------------------------------------------------------------------
+    wallSouth
+    {
+        type wall;
+        faces
+        (
+            (0 1 5 4)
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Wall at Y = Ly  (north wall – radiator: radNorth)
+    // ------------------------------------------------------------------
+    wallNorth
+    {
+        type wall;
+        faces
+        (
+            (2 3 7 6)
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Wall at X = 0  (west wall – radiator: radWest)
+    // ------------------------------------------------------------------
+    wallWest
+    {
+        type wall;
+        faces
+        (
+            (0 4 7 3)
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Wall at X = Lx  (east wall – radiator: radEast)
+    // ------------------------------------------------------------------
+    wallEast
+    {
+        type wall;
+        faces
+        (
+            (1 2 6 5)
+        );
+    }
+);
+
+mergePatchPairs ();
+
+// =========================================================================
+// NOTE ON RADIATOR PATCHES
+// =========================================================================
+// After running blockMesh, execute the following workflow to carve out
+// the 4 radiator sub-patches from the parent wall patches:
+//
+//   1.  blockMesh
+//   2.  topoSet      -dict system/topoSetDict          (creates faceSets)
+//   3.  createPatch  -overwrite -dict system/createPatchDict
+//
+// This splits each wallXXX patch into two:
+//   wallXXX_insulated   – the surrounding wall area
+//   radXXX              – the 1.5 m^2 radiator hot surface
+//
+// See system/topoSetDict and system/createPatchDict for details.
+// =========================================================================
+
+// ************************************************************************* //

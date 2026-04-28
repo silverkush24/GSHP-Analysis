@@ -1,0 +1,96 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p_rgh;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Modified pressure p_rgh = p - rho*g*h
+//
+// For a closed, buoyancy-driven room with no inlet/outlet:
+//   - All solid boundaries → zeroGradient (no pressure flux through walls).
+//   - A fixedFluxPressure condition on walls ensures consistent pressure
+//     gradients with buoyancy body forces.
+//   - A reference pressure cell is set in fvSolution to remove the
+//     singular null-space of the pressure Poisson equation.
+// =========================================================================
+
+dimensions      [1 -1 -2 0 0 0 0];   // Pa
+
+internalField   uniform 0;            // gauge pressure reference
+
+boundaryField
+{
+    floor
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    roof
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    wallSouth
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    wallNorth
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    wallWest
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    wallEast
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    radSouth
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    radNorth
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    radWest
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+
+    radEast
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+}
+
+// ************************************************************************* //

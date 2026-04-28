@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      decomposeParDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Domain decomposition for parallel runs.
+//
+// For the 40x40x20 mesh (32,000 cells) on a typical workstation:
+//   4 cores : manageable (~8000 cells/core)
+//   8 cores : good for large parameter studies
+//
+// Adjust numberOfSubdomains to your available core count.
+// The scotch method is recommended (automatic, no manual n[x/y/z] needed).
+// =========================================================================
+
+numberOfSubdomains  4;
+
+method          scotch;
+
+// =========================================================================
+// Alternative: hierarchical decomposition (manual, predictable)
+//   numberOfSubdomains  4;
+//   method              hierarchical;
+//   hierarchicalCoeffs  { n (2 2 1); order xyz; }
+// =========================================================================
+
+// ************************************************************************* //

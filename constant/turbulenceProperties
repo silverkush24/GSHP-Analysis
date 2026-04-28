@@ -1,0 +1,52 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      turbulenceProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Turbulence model selection.
+//
+// k-omega SST is recommended for buoyancy-driven indoor airflow:
+//   - Handles low-Re near-wall regions well
+//   - Good for separated shear layers near radiator surfaces
+//
+// Alternatives:
+//   - laminar  (Re < ~10^4 for Gr-based flows, very quiet rooms)
+//   - kEpsilon (classic but less accurate near-wall)
+//   - kOmegaSSTBuoyancy (if available in your OF version) adds buoyancy
+//     production term in k and omega equations.
+// =========================================================================
+
+simulationType  RAS;
+
+RAS
+{
+    RASModel        kOmegaSST;
+
+    turbulence      on;
+
+    printCoeffs     on;
+
+    // Optional: buoyancy coefficient for k-ω SST buoyancy correction
+    // Uncomment if your OF version supports it:
+    // kOmegaSSTCoeffs
+    // {
+    //     Cmu     0.09;
+    //     betaStar 0.09;
+    //     Gbeta   0.0;   // set > 0 to include buoyancy production in k-eq
+    // }
+}
+
+// ************************************************************************* //

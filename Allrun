@@ -1,0 +1,52 @@
+#!/bin/bash
+# =============================================================================
+# Allrun – complete setup and execution script for roomHeating case
+# Usage: ./Allrun                  (serial)
+#        ./Allrun -parallel 4      (parallel, 4 cores)
+# =============================================================================
+cd "${0%/*}" || exit 1    # run from case directory
+
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# --------------------------------------------------------------------------
+# 1. Generate the mesh
+# --------------------------------------------------------------------------
+echo ">>> Step 1: blockMesh"
+runApplication blockMesh
+
+# --------------------------------------------------------------------------
+# 2. Carve radiator sub-patches from wall faces
+# --------------------------------------------------------------------------
+echo ">>> Step 2: topoSet  (create radiator faceSets)"
+runApplication topoSet -dict system/topoSetDict
+
+echo ">>> Step 3: createPatch  (promote faceSets → boundary patches)"
+runApplication createPatch -overwrite -dict system/createPatchDict
+
+# --------------------------------------------------------------------------
+# 3. Verify mesh quality
+# --------------------------------------------------------------------------
+echo ">>> Step 4: checkMesh"
+runApplication checkMesh
+
+# --------------------------------------------------------------------------
+# 4. Run solver
+# --------------------------------------------------------------------------
+if [ "$1" = "-parallel" ]; then
+    NP="${2:-4}"
+    echo ">>> Step 5: decomposePar  (${NP} cores)"
+    runApplication decomposePar -dict system/decomposeParDict
+
+    echo ">>> Step 6: buoyantPimpleFoam  (parallel, ${NP} cores)"
+    runParallel buoyantPimpleFoam "$NP"
+
+    echo ">>> Step 7: reconstructPar"
+    runApplication reconstructPar
+
+else
+    echo ">>> Step 5: buoyantPimpleFoam  (serial)"
+    runApplication buoyantPimpleFoam
+fi
+
+echo ">>> Done.  Check log.buoyantPimpleFoam for convergence."
+echo ">>> Post-processing data in: postProcessing/"

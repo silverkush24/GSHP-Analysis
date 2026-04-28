@@ -1,0 +1,242 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// controlDict – Transient buoyantPimpleFoam room heating simulation
+//
+// Solver: buoyantPimpleFoam (compressible, density-variable, buoyancy)
+// Timestep: adjustable Courant-controlled (maxCo = 2.0)
+// End time: 10800 s (3 h) – more than enough to heat 400 m³ from 10 to 22°C
+//   Adjust endTime or use a trigger functionObject to stop at 295.15 K avg.
+//
+// Post-processing functionObjects:
+//   1. volAvgTemp        – volume-averaged room temperature (heating curve)
+//   2. probes            – point temperature probes (2 locations)
+//   3. surfaces_vertical – X=5.0 m cutting plane (T and U)
+//   4. surfaces_horiz    – Z=1.5 m cutting plane (T and U)
+// =========================================================================
+
+application     buoyantPimpleFoam;
+
+startFrom       startTime;
+startTime       0;
+
+stopAt          endTime;
+endTime         10800;          // 3 hours simulation time [s]
+
+deltaT          1;              // initial timestep [s]
+
+writeControl    adjustableRunTime;
+writeInterval   300;            // write full fields every 5 min
+
+purgeWrite      0;              // keep all timesteps (needed for animation)
+
+writeFormat     binary;         // faster I/O vs ascii
+writePrecision  8;
+
+writeCompression off;
+
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable yes;
+
+// --------------------------------------------------------------------------
+// Adjustable timestepping
+// --------------------------------------------------------------------------
+adjustTimeStep  yes;
+maxCo           2.0;            // Courant number limit
+maxDeltaT       5;              // cap timestep at 5 s to resolve convection
+
+// --------------------------------------------------------------------------
+// Function Objects
+// --------------------------------------------------------------------------
+functions
+{
+    // ======================================================================
+    // 1. VOLUME-AVERAGED TEMPERATURE  →  heating curve plot
+    //    Output: postProcessing/volAvgTemp/<time>/volFieldValue.dat
+    // ======================================================================
+    volAvgTemp
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+
+        enabled         yes;
+        writeControl    timeStep;   // write every timestep
+        writeInterval   1;
+
+        log             yes;        // also prints to stdout/log file
+        writeFields     no;
+
+        operation       volAverage;
+
+        fields          (T);
+    }
+
+    // ======================================================================
+    // 2. POINT PROBES (thermocouples)
+    //
+    //    Probe 0: 0.5 m above centre of radSouth radiator
+    //             Radiator centred at (5, 0, 0.7) → probe at (5, 0.2, 1.2)
+    //    Probe 1: Room geometric centre (5, 5, 2)
+    //
+    //    Output: postProcessing/probes/<time>/T   (column data)
+    // ======================================================================
+    probes
+    {
+        type            probes;
+        libs            ("libsampling.so");
+
+        enabled         yes;
+        writeControl    timeStep;
+        writeInterval   1;
+
+        probeLocations
+        (
+            (5.0  0.3  1.2)   // Probe 0: 0.5 m above radSouth surface
+            (5.0  5.0  2.0)   // Probe 1: room centre
+        );
+
+        fields          (T U);
+    }
+
+    // ======================================================================
+    // 3. RUNTIME SLICE – VERTICAL PLANE  X = 5.0 m
+    //    Samples T and U on a plane cutting through the room centre,
+    //    normal to X axis.  Written every 60 simulation seconds.
+    //
+    //    Output: postProcessing/surfaces_vertical/<time>/
+    //      T_xMid.raw  and  U_xMid.raw
+    //    Load directly in ParaView as "Table To Points" or use
+    //    the surfaces reader.
+    // ======================================================================
+    surfaces_vertical
+    {
+        type            surfaces;
+        libs            ("libsampling.so");
+
+        enabled         yes;
+        writeControl    adjustableRunTime;
+        writeInterval   60;             // every simulation minute
+
+        surfaceFormat   vtk;            // ParaView-native format
+        fields          (T U);
+
+        interpolationScheme cellPoint;
+
+        surfaces
+        {
+            xMid
+            {
+                type        cuttingPlane;
+                planeType   pointAndNormal;
+                pointAndNormalDict
+                {
+                    point   (5.0 5.0 2.0);
+                    normal  (1 0 0);     // X-normal plane
+                }
+                interpolate true;
+            }
+        }
+    }
+
+    // ======================================================================
+    // 4. RUNTIME SLICE – HORIZONTAL PLANE  Z = 1.5 m (breathing height)
+    //    Written every 60 simulation seconds.
+    //
+    //    Output: postProcessing/surfaces_horiz/<time>/
+    // ======================================================================
+    surfaces_horiz
+    {
+        type            surfaces;
+        libs            ("libsampling.so");
+
+        enabled         yes;
+        writeControl    adjustableRunTime;
+        writeInterval   60;
+
+        surfaceFormat   vtk;
+        fields          (T U);
+
+        interpolationScheme cellPoint;
+
+        surfaces
+        {
+            zBreathing
+            {
+                type        cuttingPlane;
+                planeType   pointAndNormal;
+                pointAndNormalDict
+                {
+                    point   (5.0 5.0 1.5);
+                    normal  (0 0 1);     // Z-normal (horizontal) plane
+                }
+                interpolate true;
+            }
+        }
+    }
+
+    // ======================================================================
+    // 5. WALL HEAT FLUX – radiator power output monitor
+    //    Useful to verify the 40°C BC is delivering the expected heat.
+    //    Output: postProcessing/radiatorHeatFlux/<time>/wallHeatFlux.dat
+    // ======================================================================
+    radiatorHeatFlux
+    {
+        type            wallHeatFlux;
+        libs            ("libfieldFunctionObjects.so");
+
+        enabled         yes;
+        writeControl    adjustableRunTime;
+        writeInterval   60;
+
+        patches         (radSouth radNorth radWest radEast);
+    }
+
+    // ======================================================================
+    // 6. FIELD MIN/MAX – monitor for T and |U| divergence/stability check
+    // ======================================================================
+    fieldMinMax
+    {
+        type            fieldMinMax;
+        libs            ("libfieldFunctionObjects.so");
+
+        enabled         yes;
+        writeControl    timeStep;
+        writeInterval   10;
+
+        fields          (T U p_rgh k omega);
+    }
+
+    // ======================================================================
+    // 7. STOP CONDITION – halt when volume-avg T reaches 295.15 K (22°C)
+    //    Uncomment to enable automatic stopping criterion.
+    // ======================================================================
+    // stopAt22C
+    // {
+    //     type            stopAtCondition;
+    //     libs            ("libfieldFunctionObjects.so");
+    //     writeControl    timeStep;
+    //     writeInterval   1;
+    //     threshold       295.15;
+    //     field           T;
+    //     operation       average;
+    // }
+}
+
+// ************************************************************************* //

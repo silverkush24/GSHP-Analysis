@@ -1,0 +1,83 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      createPatchDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// createPatchDict – promotes the 4 radiator faceSets to real boundary patches
+// and leaves the remainder of each parent wall as a separate insulated patch.
+//
+// Run sequence:
+//   blockMesh
+//   topoSet -dict system/topoSetDict
+//   createPatch -overwrite -dict system/createPatchDict
+// =========================================================================
+
+pointSync false;
+
+patches
+(
+    // ------------------------------------------------------------------
+    // Radiator patches (fixed temperature, 40°C)
+    // ------------------------------------------------------------------
+    {
+        name            radSouth;
+        patchInfo
+        {
+            type        wall;
+        }
+        constructFrom   set;
+        set             radSouth_faceSet;
+    }
+
+    {
+        name            radNorth;
+        patchInfo
+        {
+            type        wall;
+        }
+        constructFrom   set;
+        set             radNorth_faceSet;
+    }
+
+    {
+        name            radWest;
+        patchInfo
+        {
+            type        wall;
+        }
+        constructFrom   set;
+        set             radWest_faceSet;
+    }
+
+    {
+        name            radEast;
+        patchInfo
+        {
+            type        wall;
+        }
+        constructFrom   set;
+        set             radEast_faceSet;
+    }
+);
+
+// =========================================================================
+// IMPORTANT: After createPatch the parent wall patches (wallSouth,
+// wallNorth, wallWest, wallEast) will contain only the non-radiator faces.
+// Rename them in constant/polyMesh/boundary (or re-run with the
+// renamePatches utility) to e.g. wallSouth_ins, wallNorth_ins, etc. if
+// desired, and update all 0/ files accordingly.
+// =========================================================================
+
+// ************************************************************************* //

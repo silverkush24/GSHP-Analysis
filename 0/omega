@@ -1,0 +1,94 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      omega;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Specific dissipation rate ω for k-omega SST.
+//
+// ω_init = k / (Cmu * νt)
+// Using νt_init ≈ 10 * ν_air = 10 * 1.5e-5 ≈ 1.5e-4 m²/s
+// Cmu = 0.09
+// → ω = 1e-4 / (0.09 * 1.5e-4) ≈ 7.4 s^-1  → use 10 s^-1 (rounded)
+// =========================================================================
+
+dimensions      [0 0 -1 0 0 0 0];    // 1/s
+
+internalField   uniform 10;
+
+boundaryField
+{
+    floor
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    roof
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    wallSouth
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    wallNorth
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    wallWest
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    wallEast
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    radSouth
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    radNorth
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    radWest
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+
+    radEast
+    {
+        type            omegaWallFunction;
+        value           uniform 10;
+    }
+}
+
+// ************************************************************************* //

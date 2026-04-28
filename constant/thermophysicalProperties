@@ -1,0 +1,77 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Thermophysical model for indoor air.
+//
+// Using hePsiThermo / pureMixture / sensibleEnthalpy / perfectGas / specie
+// with polynomial transport (Sutherland) for accurate temperature-dependent
+// viscosity.
+//
+// Air properties at ~283 K (10°C):
+//   Molecular weight   M   = 28.97 g/mol
+//   Cp                     = 1007  J/kg·K
+//   Dynamic viscosity  mu  = 1.753e-5 Pa·s  (Sutherland)
+//   Prandtl number     Pr  = 0.713
+//   → kappa (therm. cond.) = mu*Cp/Pr ≈ 0.0248 W/m·K
+// =========================================================================
+
+// -------------------------------------------------------------------------
+// Active thermoType: hConst (constant Cp) – robust for low-speed indoor air.
+// For wider temperature ranges switch transport to sutherland and thermo to janaf.
+// -------------------------------------------------------------------------
+thermoType
+{
+    type            hePsiThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    energy          sensibleEnthalpy;
+    equationOfState perfectGas;
+    specie          specie;
+}
+
+mixture
+{
+    specie
+    {
+        molWeight   28.97;      // g/mol  (dry air)
+    }
+
+    thermodynamics
+    {
+        Cp          1007;       // J/kg·K (specific heat at constant pressure)
+        Hf          0;          // heat of formation = 0 for air
+    }
+
+    transport
+    {
+        mu          1.8e-5;     // Pa·s   dynamic viscosity at ~20°C
+        Pr          0.713;      // Prandtl number of air
+    }
+}
+
+// =========================================================================
+// NOTE: For the Boussinesq-like approximation inherent in buoyantPimpleFoam
+// the density is computed from the ideal gas law:
+//   rho = p / (R * T)   with R = R_universal / M
+// This means at p = 1 atm (101325 Pa), T = 283.15 K:
+//   rho ≈ 1.247 kg/m³
+// which is physically correct for 10°C indoor air.
+// =========================================================================
+
+// ************************************************************************* //

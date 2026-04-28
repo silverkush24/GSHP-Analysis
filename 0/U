@@ -1,0 +1,82 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Velocity field
+//
+// Starts from rest (quiescent air).  All boundaries are no-slip walls.
+// buoyantPimpleFoam will drive natural convection from the buoyancy term.
+// =========================================================================
+
+dimensions      [0 1 -1 0 0 0 0];    // m/s
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    floor
+    {
+        type            noSlip;
+    }
+
+    roof
+    {
+        type            noSlip;
+    }
+
+    wallSouth
+    {
+        type            noSlip;
+    }
+
+    wallNorth
+    {
+        type            noSlip;
+    }
+
+    wallWest
+    {
+        type            noSlip;
+    }
+
+    wallEast
+    {
+        type            noSlip;
+    }
+
+    radSouth
+    {
+        type            noSlip;
+    }
+
+    radNorth
+    {
+        type            noSlip;
+    }
+
+    radWest
+    {
+        type            noSlip;
+    }
+
+    radEast
+    {
+        type            noSlip;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,139 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Temperature field – initial and boundary conditions
+//
+// Room starts uniformly at 283.15 K (10°C).
+// Radiator surfaces are held at 313.15 K (40°C) – fixed temperature,
+//   representing the 1D-model-supplied 40°C hot-water radiators.
+// Walls/floor/roof use externalWallHeatFluxTemperature with:
+//   Ta = 283.15 K   (outdoor/ambient = 10°C)
+//   U  = 0.40 W/m²K (overall insulation U-value)
+// =========================================================================
+
+dimensions      [0 0 0 1 0 0 0];    // Kelvin
+
+// Uniform initial temperature throughout the room
+internalField   uniform 283.15;
+
+boundaryField
+{
+    // ------------------------------------------------------------------
+    // FLOOR – insulated slab (U = 0.40 W/m²K, same as walls)
+    // ------------------------------------------------------------------
+    floor
+    {
+        type            externalWallHeatFluxTemperature;
+        mode            coefficient;
+        Ta              uniform 283.15;   // ambient / ground temperature [K]
+        h               uniform 0.40;     // U-value [W/m²K]
+        kappaMethod     fluidThermo;
+        value           uniform 283.15;
+    }
+
+    // ------------------------------------------------------------------
+    // ROOF / CEILING – insulated (U = 0.40 W/m²K)
+    // ------------------------------------------------------------------
+    roof
+    {
+        type            externalWallHeatFluxTemperature;
+        mode            coefficient;
+        Ta              uniform 283.15;
+        h               uniform 0.40;
+        kappaMethod     fluidThermo;
+        value           uniform 283.15;
+    }
+
+    // ------------------------------------------------------------------
+    // INSULATED WALL SECTIONS (non-radiator portions)
+    // After createPatch these patches still carry the parent name until
+    // renamed.  They share the same BC as floor/roof.
+    // ------------------------------------------------------------------
+    wallSouth
+    {
+        type            externalWallHeatFluxTemperature;
+        mode            coefficient;
+        Ta              uniform 283.15;
+        h               uniform 0.40;
+        kappaMethod     fluidThermo;
+        value           uniform 283.15;
+    }
+
+    wallNorth
+    {
+        type            externalWallHeatFluxTemperature;
+        mode            coefficient;
+        Ta              uniform 283.15;
+        h               uniform 0.40;
+        kappaMethod     fluidThermo;
+        value           uniform 283.15;
+    }
+
+    wallWest
+    {
+        type            externalWallHeatFluxTemperature;
+        mode            coefficient;
+        Ta              uniform 283.15;
+        h               uniform 0.40;
+        kappaMethod     fluidThermo;
+        value           uniform 283.15;
+    }
+
+    wallEast
+    {
+        type            externalWallHeatFluxTemperature;
+        mode            coefficient;
+        Ta              uniform 283.15;
+        h               uniform 0.40;
+        kappaMethod     fluidThermo;
+        value           uniform 283.15;
+    }
+
+    // ------------------------------------------------------------------
+    // RADIATORS – fixed temperature at 40°C (313.15 K)
+    // Represents 40°C supply water from the 1D buffer-tank/GSHP model.
+    // Using fixedValue; for a more physical model use
+    // externalWallHeatFluxTemperature with heatFlux mode and a flux
+    // derived from the radiator power rating.
+    // ------------------------------------------------------------------
+    radSouth
+    {
+        type            fixedValue;
+        value           uniform 313.15;
+    }
+
+    radNorth
+    {
+        type            fixedValue;
+        value           uniform 313.15;
+    }
+
+    radWest
+    {
+        type            fixedValue;
+        value           uniform 313.15;
+    }
+
+    radEast
+    {
+        type            fixedValue;
+        value           uniform 313.15;
+    }
+}
+
+// ************************************************************************* //

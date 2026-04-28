@@ -1,0 +1,93 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Turbulent kinetic energy k for k-omega SST model.
+//
+// Low initial value for near-quiescent indoor air.
+// k_init ≈ 1.5 (I * U_ref)^2 with I=0.05, U_ref=0.1 m/s → 3.75e-5 m²/s²
+// Using k = 1e-4 m²/s² as a small but non-zero seed to avoid singularity.
+// =========================================================================
+
+dimensions      [0 2 -2 0 0 0 0];    // m²/s²
+
+internalField   uniform 1e-4;
+
+boundaryField
+{
+    floor
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    roof
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    wallSouth
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    wallNorth
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    wallWest
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    wallEast
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    radSouth
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    radNorth
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    radWest
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+
+    radEast
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-4;
+    }
+}
+
+// ************************************************************************* //

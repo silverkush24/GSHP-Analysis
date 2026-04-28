@@ -1,0 +1,219 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Web:      www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// =========================================================================
+// Linear solvers and PIMPLE algorithm settings.
+//
+// PIMPLE (PISO + SIMPLE hybrid):
+//   nOuterCorrectors: 2-3 outer iterations per timestep for transient accuracy
+//   nCorrectors:      2 pressure-velocity corrections per outer iteration
+//   nNonOrthogonalCorrectors: 0 (structured hex mesh, no non-orthogonality)
+//
+// Pressure solver: GAMG (multi-grid) – very efficient for large pressure systems.
+// Velocity/T/k/omega: smoothSolver with GaussSeidel – robust for structured grids.
+// =========================================================================
+
+solvers
+{
+    // ------------------------------------------------------------------
+    // p_rgh: modified pressure (Poisson equation – most expensive solve)
+    // ------------------------------------------------------------------
+    p_rgh
+    {
+        solver          GAMG;
+        smoother        GaussSeidel;
+        tolerance       1e-7;
+        relTol          0.01;
+        maxIter         100;
+    }
+
+    p_rghFinal
+    {
+        $p_rgh;
+        relTol          0;      // tight convergence on final corrector
+    }
+
+    // ------------------------------------------------------------------
+    // Pressure (thermodynamic – used internally in buoyantPimpleFoam)
+    // ------------------------------------------------------------------
+    p
+    {
+        solver          GAMG;
+        smoother        GaussSeidel;
+        tolerance       1e-7;
+        relTol          0.01;
+    }
+
+    pFinal
+    {
+        $p;
+        relTol          0;
+    }
+
+    // ------------------------------------------------------------------
+    // Velocity
+    // ------------------------------------------------------------------
+    U
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         2;
+        tolerance       1e-8;
+        relTol          0.01;
+    }
+
+    UFinal
+    {
+        $U;
+        relTol          0;
+    }
+
+    // ------------------------------------------------------------------
+    // Energy (sensible enthalpy h or static temperature T)
+    // ------------------------------------------------------------------
+    h
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         2;
+        tolerance       1e-8;
+        relTol          0.01;
+    }
+
+    hFinal
+    {
+        $h;
+        relTol          0;
+    }
+
+    // Alias for T (some OF versions solve for T directly)
+    T
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         2;
+        tolerance       1e-8;
+        relTol          0.01;
+    }
+
+    TFinal
+    {
+        $T;
+        relTol          0;
+    }
+
+    // ------------------------------------------------------------------
+    // Turbulence: k and omega
+    // ------------------------------------------------------------------
+    k
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         2;
+        tolerance       1e-8;
+        relTol          0.1;
+    }
+
+    kFinal
+    {
+        $k;
+        relTol          0;
+    }
+
+    omega
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         2;
+        tolerance       1e-8;
+        relTol          0.1;
+    }
+
+    omegaFinal
+    {
+        $omega;
+        relTol          0;
+    }
+}
+
+// --------------------------------------------------------------------------
+// PIMPLE algorithm parameters
+// --------------------------------------------------------------------------
+PIMPLE
+{
+    // Number of outer iterations (non-linearity correctors)
+    nOuterCorrectors    2;
+
+    // Pressure-velocity correctors per outer iteration
+    nCorrectors         2;
+
+    // Non-orthogonal correctors (0 for perfect hex mesh)
+    nNonOrthogonalCorrectors 0;
+
+    // Momentum predictor (recommended on for transient, especially buoyancy)
+    momentumPredictor   yes;
+
+    // Residual control (stop outer iterations early when converged)
+    residualControl
+    {
+        U               1e-4;
+        p_rgh           1e-4;
+        h               1e-4;
+        T               1e-4;
+    }
+}
+
+// --------------------------------------------------------------------------
+// Relaxation factors (applied during outer PIMPLE iterations)
+// --------------------------------------------------------------------------
+relaxationFactors
+{
+    equations
+    {
+        U               0.9;
+        h               0.9;
+        T               0.9;
+        k               0.7;
+        omega           0.7;
+    }
+}
+
+// --------------------------------------------------------------------------
+// Reference pressure cell – needed for closed domain (no inlet/outlet)
+// Removes the pressure null-space in the Poisson equation.
+// --------------------------------------------------------------------------
+SIMPLE
+{
+    // Not used in PIMPLE but required by some OF versions
+    nNonOrthogonalCorrectors 0;
+}
+
+cache
+{
+    grad(U);
+}
+
+// =========================================================================
+// NOTE: pRefCell / pRefValue are set here to fix absolute pressure level.
+// OpenFOAM automatically pins p_rgh at cell 0 to value 0 (gauge).
+// If you see pressure oscillations, add:
+//   pRefCell    0;
+//   pRefValue   0;
+// inside the PIMPLE sub-dictionary.
+// =========================================================================
+
+// ************************************************************************* //
